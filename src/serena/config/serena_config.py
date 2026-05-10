@@ -365,9 +365,29 @@ class ProjectConfig(SharedConfig, ModeSelectionDefinitionWithAddedModes):
                 log.info("Using languages: %s", languages_to_use)
             else:
                 languages_to_use = [lang.value for lang in languages]
+
+            # Salesforce / SFDX project detection: if sfdx-project.json is present, ensure
+            # all Salesforce language servers are included and apply SF-specific ignore paths.
+            sfdx_json = project_root / "sfdx-project.json"
+            salesforce_ignored_paths: list[str] = []
+            if sfdx_json.exists():
+                log.info("Detected Salesforce SFDX project (sfdx-project.json found). Enabling Salesforce languages.")
+                sf_languages = ["apex", "soql", "lwc", "flow", "agent_script"]
+                for sf_lang in sf_languages:
+                    if sf_lang not in languages_to_use:
+                        languages_to_use.append(sf_lang)
+                salesforce_ignored_paths = [".sfdx/**", ".sf/**", "__sfdc_temp__/**"]
+                log.info("Salesforce languages configured: %s", sf_languages)
+
             config_with_comments, _ = cls._load_yaml_dict(PROJECT_TEMPLATE_FILE)
             config_with_comments["project_name"] = project_name
             config_with_comments["languages"] = languages_to_use
+            if salesforce_ignored_paths:
+                existing = list(config_with_comments.get("ignored_paths", []))
+                for p in salesforce_ignored_paths:
+                    if p not in existing:
+                        existing.append(p)
+                config_with_comments["ignored_paths"] = existing
 
             if save_to_disk:
                 project_yml_path = serena_config.get_project_yml_location(str(project_root))
