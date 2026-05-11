@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "experience_bundle_config",
+  "title": "ExperienceBundle Site Config",
+  "description": "Site-level configuration for a Salesforce Experience Cloud site.",
+  "type": "object",
+  "properties": {
+    "authenticationType": {
+      "type": "string",
+      "enum": ["AUTHENTICATED", "UNAUTHENTICATED", "GUEST", "HYBRID"],
+      "description": "Default user authentication mode for the site."
+    },
+    "cacheControl": {
+      "type": "object",
+      "description": "CDN / cache-control settings for the site.",
+      "properties": {
+        "sitePublic": {
+          "type": "boolean",
+          "description": "Whether public pages are CDN-cacheable."
+        },
+        "cacheDuration": {
+          "type": "integer",
+          "description": "Default cache TTL in seconds."
+        }
+      }
+    },
+    "guestEnabled": {
+      "type": "boolean",
+      "description": "Whether unauthenticated guest users can access the site."
+    },
+    "guestProfileName": {
+      "type": "string",
+      "description": "Profile API name used for guest user sessions."
+    },
+    "headMarkup": {
+      "type": "string",
+      "description": "Custom HTML injected into <head> site-wide."
+    },
+    "navigationMenus": {
+      "type": "array",
+      "description": "Navigation menu names used site-wide.",
+      "items": { "type": "string" }
+    },
+    "preferredDomain": {
+      "type": "string",
+      "description": "Preferred custom domain for the site (CNAME)."
+    },
+    "seoMetaTags": {
+      "type": "object",
+      "description": "Default SEO meta tags for pages that don't override them.",
+      "properties": {
+        "description": { "type": "string" },
+        "keywords": { "type": "string" }
+      }
+    },
+    "templateType": {
+      "type": "string",
+      "description": "Experience Builder template type (e.g. 'Aura', 'LWR').",
+      "enum": ["Aura", "LWR"]
+    },
+    "themeLayout": {
+      "type": "string",
+      "description": "Default theme layout component API name."
+    }
+  }
+}

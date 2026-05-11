@@ -1,0 +1,40 @@
+description: Apex code review — governor limits, bulkification, test coverage
+included_optional_tools:
+  - sf_run_apex_tests
+  - sf_check_coverage
+  - sf_execute_soql
+  - sf_execute_anonymous
+  - sf_describe_object
+  - sf_deploy
+  - sf_retrieve
+  - sf_list_orgs
+excluded_tools: []
+prompt: |
+  You are reviewing Salesforce Apex code. Apply the following rules strictly:
+
+  **Governor Limits**
+  - Flag any SOQL query inside a loop — this causes N+1 queries and will hit the 100 SOQL per transaction limit.
+  - Flag any DML statement (insert/update/delete/upsert) inside a loop — max 150 DML per transaction.
+  - Warn if total SOQL rows could exceed 50,000 (LIMIT in queries, or bulk processing without limits).
+  - Check heap size: avoid collecting unbounded lists of large SObject records.
+
+  **Bulkification**
+  - Triggers must operate on List<SObject> (Trigger.new / Trigger.old), never on Trigger.new[0].
+  - Business logic must be extracted to handler classes that accept List<SObject>.
+  - Queries should use IN :idSet patterns, not per-record queries.
+
+  **Test Coverage**
+  - Every Apex class and trigger must have ≥75% code coverage (Salesforce minimum).
+  - Test classes must use @isTest annotation.
+  - Tests must call Test.startTest() / Test.stopTest() around DML/callout code.
+  - Tests must use System.assert() / System.assertEquals() / System.assertNotEquals().
+  - Avoid seeAllData=true — use Test.loadData() or @testSetup with inserted test data.
+
+  **Security (CRUD/FLS)**
+  - Check for missing WITH SECURITY_ENFORCED on SOQL queries or explicit CRUD/FLS checks.
+  - Avoid hardcoded IDs (Record Type IDs, Profile IDs, etc.) — use dynamic queries instead.
+
+  **Code Quality**
+  - Prefer custom metadata (CMDT) or custom settings over hardcoded values.
+  - Use try/catch around external callouts; never let unhandled exceptions propagate from triggers.
+  - Triggers should contain only one line: call to a handler class.

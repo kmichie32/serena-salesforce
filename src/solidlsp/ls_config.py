@@ -42,6 +42,34 @@ class FilenameMatcher:
         return False
 
 
+class LwcFilenameMatcher(FilenameMatcher):
+    """FilenameMatcher for Lightning Web Components.
+
+    Only matches .html, .js, .css files that reside inside a ``lwc/`` component directory.
+    When called with a bare filename (no path), falls back to extension-only matching so
+    that the language-composition detector can still discover LWC files by extension.
+    """
+
+    _LWC_EXTENSIONS = (".html", ".htm", ".js", ".mjs", ".cjs", ".jsx", ".css")
+
+    def is_relevant_filename(self, fn: str) -> bool:
+        normalised = fn.replace("\\", "/")
+        if not any(normalised.endswith(ext) for ext in self._LWC_EXTENSIONS):
+            return False
+        # Path-aware: require an lwc/ segment in the path
+        if "/" in normalised:
+            return "/lwc/" in normalised
+        # Bare filename (composition detection) — accept by extension alone
+        return True
+
+    def string_contains_relevant_filename(self, string: str) -> bool:
+        normalised = string.replace("\\", "/")
+        for ext in self._LWC_EXTENSIONS:
+            if re.search(rf"{re.escape(ext)}(?:\W|$)", normalised):
+                return True
+        return False
+
+
 class Language(str, Enum):
     """
     Enumeration of language servers supported by SolidLSP.
@@ -207,6 +235,60 @@ class Language(str, Enum):
     Must be explicitly specified in project.yml.
     """
 
+    # Salesforce languages
+    APEX = "apex"
+    """Salesforce Apex language server using apex-jorje-lsp.jar from
+    @salesforce/salesforcedx-vscode-apex npm package.
+    Supports .cls (Apex classes), .trigger (Apex triggers), and .apex (anonymous Apex) files.
+    Requires Java 11+ and npm to be installed. Works best with sfdx-project.json at the root.
+    Provides go-to-definition, find-references, document symbols, hover, and diagnostics.
+    Auto-detected when .cls or .trigger files are present in the project.
+    """
+    SOQL = "soql"
+    """Salesforce SOQL/SOSL language server using @salesforce/soql-language-server npm package.
+    Supports .soql and .sosl files used for standalone Salesforce queries.
+    Requires Node.js and npm. Auto-detected when .soql files are present.
+    """
+    LWC = "lwc"
+    """Salesforce Lightning Web Components (LWC) language server using
+    @salesforce/lwc-language-server npm package.
+    Handles .html, .js, and .css files within */lwc/* component bundle directories.
+    Understands LWC-specific directives (lwc:if, lwc:elseif, lwc:else, for:each, lwc:ref),
+    @api/@track/@wire decorators, component cross-reference navigation, and js-meta.xml.
+    Requires Node.js and npm. Must be explicitly specified in project.yml.
+    When using an SFDX project, do not also enable typescript or html — LWC LS covers both.
+    """
+    FLOW = "flow"
+    """Salesforce Flow metadata language server (custom Python/pygls implementation).
+    Supports .flow-meta.xml files defining Salesforce Flow Builder automations.
+    Provides document symbols for all flow elements (decisions, screens, actionCalls,
+    recordCreate/Update/Lookup/Delete, loops, assignments, subflows, etc.),
+    go-to-definition for connector targetReference values, find-references, rename,
+    and hover documentation showing element type and key properties.
+    No external dependencies — runs via the bundled Python interpreter.
+    Must be explicitly specified in project.yml.
+    """
+    AGENT_SCRIPT = "agent_script"
+    """Salesforce Agentforce Agent Script language server (custom Python/pygls implementation).
+    Supports .agent files written in the Agent Script language (Salesforce Spring 2026+)
+    and .bundle-meta.xml Agentforce metadata bundles.
+    Provides document symbols for agent/topic/action/instruction blocks,
+    go-to-definition for -> action references, find-references, rename, and hover.
+    No external dependencies — runs via the bundled Python interpreter.
+    Must be explicitly specified in project.yml.
+    """
+    AURA = "aura"
+    """Salesforce Aura (Lightning Components) language server using
+    @salesforce/aura-language-server npm package.
+    Handles .cmp (component markup), .design (Experience Builder attribute config),
+    .app (Aura applications), .intf (interfaces), .evt (events), and .auradoc files.
+    Understands Aura component syntax, force:* / c:* cross-references, and
+    <aura:attribute> → @api property navigation.
+    Requires Node.js and npm. Must be explicitly specified in project.yml or
+    auto-enabled when sfdx-project.json is detected.
+    Heavily used in Salesforce Experience Cloud (Community) sites built on Aura runtime.
+    """
+
     @classmethod
     def iter_all(cls, include_experimental: bool = False, include_non_programming_languages: bool = True) -> Iterable[Self]:
         for lang in cls:
@@ -240,13 +322,18 @@ class Language(str, Enum):
             self.HTML,
             self.SCSS,
             self.ANGULAR,
+            # Salesforce: LWC/Flow/AgentScript/Aura overlap with common extensions; must be explicit
+            self.LWC,
+            self.FLOW,
+            self.AGENT_SCRIPT,
+            self.AURA,
         }
 
     def is_programming_language(self) -> bool:
         """Whether the supported language should be considered a programming language.
         Solidlsp supports languages like markdown or json, this method returns False for them.
         """
-        return self not in frozenset((self.MARKDOWN, self.JSON, self.TOML, self.YAML, self.ANSIBLE))
+        return self not in frozenset((self.MARKDOWN, self.JSON, self.TOML, self.YAML, self.ANSIBLE, self.FLOW, self.AURA))
 
     def __str__(self) -> str:
         return self.value
@@ -481,6 +568,21 @@ class Language(str, Enum):
                     for postfix in ["x", ""]:
                         path_patterns.append(f".{prefix}ts{postfix}")
                 return FilenameMatcher(*path_patterns)
+            # Salesforce languages
+            case self.APEX:
+                return FilenameMatcher(".cls", ".trigger", ".apex")
+            case self.SOQL:
+                return FilenameMatcher(".soql", ".sosl")
+            case self.LWC:
+                return LwcFilenameMatcher()
+            case self.FLOW:
+                # .flow-meta.xml is a compound extension; endswith() handles it correctly
+                return FilenameMatcher(".flow-meta.xml")
+            case self.AGENT_SCRIPT:
+                return FilenameMatcher(".agent")
+            case self.AURA:
+                # Aura component bundle files — distinct extensions with no conflicts
+                return FilenameMatcher(".cmp", ".design", ".app", ".intf", ".evt", ".auradoc")
             case _:
                 raise ValueError(f"Unhandled language: {self}")
 
@@ -728,6 +830,31 @@ class Language(str, Enum):
                 from solidlsp.language_servers.angular_language_server import AngularLanguageServer
 
                 return AngularLanguageServer
+            # Salesforce languages
+            case self.APEX:
+                from solidlsp.language_servers.apex_language_server import ApexLanguageServer
+
+                return ApexLanguageServer
+            case self.SOQL:
+                from solidlsp.language_servers.soql_language_server import SoqlLanguageServer
+
+                return SoqlLanguageServer
+            case self.LWC:
+                from solidlsp.language_servers.lwc_language_server import LwcLanguageServer
+
+                return LwcLanguageServer
+            case self.FLOW:
+                from solidlsp.language_servers.flow_language_server import FlowLanguageServer
+
+                return FlowLanguageServer
+            case self.AGENT_SCRIPT:
+                from solidlsp.language_servers.agentscript_language_server import AgentScriptLanguageServer
+
+                return AgentScriptLanguageServer
+            case self.AURA:
+                from solidlsp.language_servers.aura_language_server import AuraLanguageServer
+
+                return AuraLanguageServer
             case _:
                 raise ValueError(f"Unhandled language: {self}")
 

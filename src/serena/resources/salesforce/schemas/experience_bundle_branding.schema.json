@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "experience_bundle_branding",
+  "title": "ExperienceBundle Branding Set",
+  "description": "Design token values for a Salesforce Experience Cloud branding set.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "API name of the branding set."
+    },
+    "values": {
+      "type": "object",
+      "description": "Map of design token names to their resolved values.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["value"],
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "Token value (CSS color, font size, URL, etc.)."
+          },
+          "description": {
+            "type": "string",
+            "description": "Human-readable description of this design token."
+          }
+        }
+      },
+      "properties": {
+        "colorBackground": {
+          "type": "object",
+          "properties": { "value": { "type": "string", "description": "Site background color (hex or CSS color)." } }
+        },
+        "colorBrand": {
+          "type": "object",
+          "properties": { "value": { "type": "string", "description": "Primary brand color." } }
+        },
+        "colorBrandDark": {
+          "type": "object",
+          "properties": { "value": { "type": "string", "description": "Darker shade of the brand color." } }
+        },
+        "colorBrandDarker": {
+          "type": "object",
+          "properties": { "value": { "type": "string", "description": "Darkest brand shade, used for hover states." } }
+        },
+        "colorText": {
+          "type": "object",
+          "properties": { "value": { "type": "string", "description": "Default body text color." } }
+        },
+        "colorTextAction": {
+          "type": "object",
+          "properties": { "value": { "type": "string", "description": "Color for links and action text." } }
+        },
+        "fontFamily": {
+          "type": "object",
+          "properties": { "value": { "type": "string", "description": "Primary font stack (CSS font-family value)." } }
+        },
+        "fontFamilyHeader": {
+          "type": "object",
+          "properties": { "value": { "type": "string", "description": "Heading font stack." } }
+        },
+        "fontSize": {
+          "type": "object",
+          "properties": { "value": { "type": "string", "description": "Base font size (e.g. '16px')." } }
+        }
+      }
+    }
+  }
+}
