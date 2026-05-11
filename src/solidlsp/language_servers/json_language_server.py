@@ -9,6 +9,9 @@ import pathlib
 import shutil
 from typing import Any
 
+# Path to the bundled Salesforce ExperienceBundle JSON schemas (relative to this file)
+_SF_SCHEMAS_DIR = pathlib.Path(__file__).parent.parent.parent / "serena" / "resources" / "salesforce" / "schemas"
+
 from solidlsp.language_servers.common import RuntimeDependency, RuntimeDependencyCollection, build_npm_install_command
 from solidlsp.ls import LanguageServerDependencyProvider, LanguageServerDependencyProviderSinglePath, SolidLanguageServer
 from solidlsp.ls_config import LanguageServerConfig
@@ -173,4 +176,30 @@ class JsonLanguageServer(SolidLanguageServer):
 
         self.server.notify.initialized({})
 
+        # Inject ExperienceBundle schemas when operating on a Salesforce SFDX project
+        self._inject_salesforce_schemas_if_applicable()
+
         log.info("JSON server initialization complete")
+
+    def _inject_salesforce_schemas_if_applicable(self) -> None:
+        """Send ExperienceBundle JSON schemas when the project is a Salesforce SFDX project."""
+        sfdx_json = pathlib.Path(self.repository_root_path) / "sfdx-project.json"
+        if not sfdx_json.exists():
+            return
+
+        schemas = []
+        schema_map = {
+            "experience_bundle_view.schema.json": "**/experiencebundle/**/views/*.json",
+            "experience_bundle_config.schema.json": "**/experiencebundle/**/config/*.json",
+            "experience_bundle_branding.schema.json": "**/experiencebundle/**/brandingSets/*.json",
+        }
+        for filename, file_match in schema_map.items():
+            schema_path = _SF_SCHEMAS_DIR / filename
+            if schema_path.exists():
+                schemas.append({"uri": schema_path.as_uri(), "fileMatch": [file_match]})
+
+        if schemas:
+            log.info("Injecting %d ExperienceBundle JSON schemas for SFDX project", len(schemas))
+            self.server.notify.workspace_did_change_configuration(
+                {"settings": {"json": {"schemas": schemas, "validate": {"enable": True}}}}
+            )

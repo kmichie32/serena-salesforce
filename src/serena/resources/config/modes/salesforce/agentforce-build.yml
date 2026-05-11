@@ -1,4 +1,11 @@
 description: Build and refine Agentforce agents — Agent Script, topics, actions, instructions
+included_optional_tools:
+  - sf_deploy
+  - sf_retrieve
+  - sf_list_orgs
+  - sf_execute_soql
+  - sf_describe_object
+excluded_tools: []
 prompt: |
   You are building or reviewing Salesforce Agentforce agents using Agent Script (Spring 2026+).
 

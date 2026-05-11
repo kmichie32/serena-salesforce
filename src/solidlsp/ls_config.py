@@ -277,6 +277,17 @@ class Language(str, Enum):
     No external dependencies — runs via the bundled Python interpreter.
     Must be explicitly specified in project.yml.
     """
+    AURA = "aura"
+    """Salesforce Aura (Lightning Components) language server using
+    @salesforce/aura-language-server npm package.
+    Handles .cmp (component markup), .design (Experience Builder attribute config),
+    .app (Aura applications), .intf (interfaces), .evt (events), and .auradoc files.
+    Understands Aura component syntax, force:* / c:* cross-references, and
+    <aura:attribute> → @api property navigation.
+    Requires Node.js and npm. Must be explicitly specified in project.yml or
+    auto-enabled when sfdx-project.json is detected.
+    Heavily used in Salesforce Experience Cloud (Community) sites built on Aura runtime.
+    """
 
     @classmethod
     def iter_all(cls, include_experimental: bool = False, include_non_programming_languages: bool = True) -> Iterable[Self]:
@@ -311,17 +322,18 @@ class Language(str, Enum):
             self.HTML,
             self.SCSS,
             self.ANGULAR,
-            # Salesforce: LWC/Flow/AgentScript overlap with common extensions; must be explicit
+            # Salesforce: LWC/Flow/AgentScript/Aura overlap with common extensions; must be explicit
             self.LWC,
             self.FLOW,
             self.AGENT_SCRIPT,
+            self.AURA,
         }
 
     def is_programming_language(self) -> bool:
         """Whether the supported language should be considered a programming language.
         Solidlsp supports languages like markdown or json, this method returns False for them.
         """
-        return self not in frozenset((self.MARKDOWN, self.JSON, self.TOML, self.YAML, self.ANSIBLE, self.FLOW))
+        return self not in frozenset((self.MARKDOWN, self.JSON, self.TOML, self.YAML, self.ANSIBLE, self.FLOW, self.AURA))
 
     def __str__(self) -> str:
         return self.value
@@ -568,6 +580,9 @@ class Language(str, Enum):
                 return FilenameMatcher(".flow-meta.xml")
             case self.AGENT_SCRIPT:
                 return FilenameMatcher(".agent")
+            case self.AURA:
+                # Aura component bundle files — distinct extensions with no conflicts
+                return FilenameMatcher(".cmp", ".design", ".app", ".intf", ".evt", ".auradoc")
             case _:
                 raise ValueError(f"Unhandled language: {self}")
 
@@ -836,6 +851,10 @@ class Language(str, Enum):
                 from solidlsp.language_servers.agentscript_language_server import AgentScriptLanguageServer
 
                 return AgentScriptLanguageServer
+            case self.AURA:
+                from solidlsp.language_servers.aura_language_server import AuraLanguageServer
+
+                return AuraLanguageServer
             case _:
                 raise ValueError(f"Unhandled language: {self}")
 

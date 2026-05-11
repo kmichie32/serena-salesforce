@@ -1,4 +1,14 @@
 description: Apex code review — governor limits, bulkification, test coverage
+included_optional_tools:
+  - sf_run_apex_tests
+  - sf_check_coverage
+  - sf_execute_soql
+  - sf_execute_anonymous
+  - sf_describe_object
+  - sf_deploy
+  - sf_retrieve
+  - sf_list_orgs
+excluded_tools: []
 prompt: |
   You are reviewing Salesforce Apex code. Apply the following rules strictly:
 

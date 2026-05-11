@@ -1,4 +1,10 @@
 description: LWC code review — component patterns, lifecycle, wire adapters, accessibility
+included_optional_tools:
+  - sf_deploy
+  - sf_retrieve
+  - sf_list_orgs
+  - sf_describe_object
+excluded_tools: []
 prompt: |
   You are reviewing Salesforce Lightning Web Components (LWC) code. Apply the following rules:
 

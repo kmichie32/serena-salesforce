@@ -1,0 +1,116 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "experience_bundle_view",
+  "title": "ExperienceBundle View",
+  "description": "A page layout definition in a Salesforce Experience Cloud ExperienceBundle.",
+  "type": "object",
+  "required": ["type", "routes"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "description": "The page type (e.g. 'cms_page', 'community_page').",
+      "examples": ["cms_page", "community_page", "login_page"]
+    },
+    "routes": {
+      "type": "array",
+      "description": "URL routes that this page responds to.",
+      "items": {
+        "type": "string",
+        "description": "A URL path pattern (e.g. '/home', '/products/{productId}')."
+      }
+    },
+    "pageContext": {
+      "type": "object",
+      "description": "Page context passed to components rendered on this page.",
+      "properties": {
+        "entityType": {
+          "type": "string",
+          "description": "The Salesforce object type providing context (e.g. 'Account', 'Product2')."
+        }
+      }
+    },
+    "regions": {
+      "type": "object",
+      "description": "Named layout regions containing component slots.",
+      "additionalProperties": {
+        "$ref": "#/definitions/region"
+      }
+    },
+    "title": {
+      "type": "string",
+      "description": "SEO page title shown in the browser tab."
+    },
+    "headContent": {
+      "type": "string",
+      "description": "Additional HTML injected into the <head> for this page."
+    },
+    "layoutTemplate": {
+      "type": "string",
+      "description": "The layout template API name applied to this page."
+    }
+  },
+  "definitions": {
+    "region": {
+      "type": "object",
+      "description": "A layout region containing component slots.",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["append", "replace"],
+          "description": "Whether components are appended to or replace the base layout."
+        },
+        "components": {
+          "type": "array",
+          "description": "List of component instances placed in this region.",
+          "items": {
+            "$ref": "#/definitions/componentInstance"
+          }
+        }
+      }
+    },
+    "componentInstance": {
+      "type": "object",
+      "description": "A component placed in the page layout.",
+      "required": ["id", "type"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for this component placement."
+        },
+        "type": {
+          "type": "string",
+          "description": "Component type: 'region' for layout containers or a component API name."
+        },
+        "definition": {
+          "type": "string",
+          "description": "The Aura or LWC component API name (e.g. 'c:myComponent', 'forceCommunity:header')."
+        },
+        "attributes": {
+          "type": "object",
+          "description": "Component attribute values configured via Experience Builder.",
+          "properties": {
+            "title": { "type": "object" },
+            "description": { "type": "object" }
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "value": { "description": "The attribute value." },
+              "type": {
+                "type": "string",
+                "description": "Value type hint (e.g. 'String', 'Boolean', 'Number')."
+              }
+            }
+          }
+        },
+        "regions": {
+          "type": "object",
+          "description": "Child regions within this component (for layout containers).",
+          "additionalProperties": {
+            "$ref": "#/definitions/region"
+          }
+        }
+      }
+    }
+  }
+}

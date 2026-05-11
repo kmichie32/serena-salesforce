@@ -372,7 +372,7 @@ class ProjectConfig(SharedConfig, ModeSelectionDefinitionWithAddedModes):
             salesforce_ignored_paths: list[str] = []
             if sfdx_json.exists():
                 log.info("Detected Salesforce SFDX project (sfdx-project.json found). Enabling Salesforce languages.")
-                sf_languages = ["apex", "soql", "lwc", "flow", "agent_script"]
+                sf_languages = ["apex", "soql", "lwc", "aura", "flow", "agent_script"]
                 for sf_lang in sf_languages:
                     if sf_lang not in languages_to_use:
                         languages_to_use.append(sf_lang)

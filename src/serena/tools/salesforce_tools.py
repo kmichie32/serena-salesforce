@@ -14,7 +14,7 @@ flag behaviour of the ``sf`` CLI.
 import json
 import shutil
 
-from serena.tools import Tool
+from serena.tools import Tool, ToolMarkerOptional
 from serena.util.shell import execute_shell_command
 
 
@@ -27,7 +27,7 @@ def _require_sf() -> None:
         )
 
 
-class SfRunApexTestsTool(Tool):
+class SfRunApexTestsTool(Tool, ToolMarkerOptional):
     """Run Apex tests in the default or a specified org and return results + coverage."""
 
     def apply(
@@ -67,7 +67,7 @@ class SfRunApexTestsTool(Tool):
         return "sf_run_apex_tests"
 
 
-class SfDeployTool(Tool):
+class SfDeployTool(Tool, ToolMarkerOptional):
     """Deploy local source metadata to a Salesforce org."""
 
     def apply(
@@ -108,7 +108,7 @@ class SfDeployTool(Tool):
         return "sf_deploy"
 
 
-class SfRetrieveTool(Tool):
+class SfRetrieveTool(Tool, ToolMarkerOptional):
     """Retrieve metadata from a Salesforce org into the local project."""
 
     def apply(
@@ -143,7 +143,7 @@ class SfRetrieveTool(Tool):
         return "sf_retrieve"
 
 
-class SfExecuteSoqlTool(Tool):
+class SfExecuteSoqlTool(Tool, ToolMarkerOptional):
     """Execute a SOQL query against a Salesforce org and return records."""
 
     def apply(
@@ -177,7 +177,7 @@ class SfExecuteSoqlTool(Tool):
         return "sf_execute_soql"
 
 
-class SfExecuteAnonymousTool(Tool):
+class SfExecuteAnonymousTool(Tool, ToolMarkerOptional):
     """Execute anonymous Apex code in a Salesforce org."""
 
     def apply(
@@ -218,7 +218,7 @@ class SfExecuteAnonymousTool(Tool):
         return "sf_execute_anonymous"
 
 
-class SfDescribeObjectTool(Tool):
+class SfDescribeObjectTool(Tool, ToolMarkerOptional):
     """Describe a Salesforce object's fields, relationships, and record types."""
 
     def apply(
@@ -246,7 +246,7 @@ class SfDescribeObjectTool(Tool):
         return "sf_describe_object"
 
 
-class SfCheckCoverageTool(Tool):
+class SfCheckCoverageTool(Tool, ToolMarkerOptional):
     """Get Apex code coverage percentages for all classes in an org."""
 
     def apply(
@@ -310,7 +310,7 @@ class SfCheckCoverageTool(Tool):
         return "sf_check_coverage"
 
 
-class SfListOrgsTool(Tool):
+class SfListOrgsTool(Tool, ToolMarkerOptional):
     """List all authenticated Salesforce orgs."""
 
     def apply(self) -> str:
@@ -327,3 +327,95 @@ class SfListOrgsTool(Tool):
     @classmethod
     def get_name(cls) -> str:
         return "sf_list_orgs"
+
+
+# ── Experience Cloud / Community tools ────────────────────────────────────────
+
+
+class SfCommunityListTemplatesTool(Tool, ToolMarkerOptional):
+    """List available Experience Cloud site templates in the target org."""
+
+    def apply(self, org_alias: str = "") -> str:
+        """
+        List Experience Cloud site templates available for creating new community sites.
+
+        :param org_alias: target org alias or username. Uses default org if empty.
+        :return: JSON array of available site templates with name, publisher, and description.
+        """
+        _require_sf()
+        cwd = self.get_project_root()
+        cmd_parts = ["sf", "community", "list", "template", "--json"]
+        if org_alias:
+            cmd_parts += ["--target-org", org_alias]
+        result = execute_shell_command(" ".join(cmd_parts), cwd=cwd, capture_stderr=True)
+        return result.stdout or result.stderr
+
+    @classmethod
+    def get_name(cls) -> str:
+        return "sf_community_list_templates"
+
+
+class SfCommunityCreateTool(Tool, ToolMarkerOptional):
+    """Create a new Experience Cloud site from a template."""
+
+    def apply(
+        self,
+        name: str,
+        template: str,
+        url_path_prefix: str = "",
+        description: str = "",
+        org_alias: str = "",
+    ) -> str:
+        """
+        Scaffold a new Experience Cloud site (community) using a site template.
+
+        :param name: unique name for the new community site (API name, e.g. ``My_Community``).
+        :param template: template name to use, from ``sf_community_list_templates``.
+            Common templates: ``Build Your Own``, ``Aloha``, ``Customer Service``.
+        :param url_path_prefix: URL path for the community (default derived from name).
+        :param description: human-readable description of the community.
+        :param org_alias: target org alias or username. Uses default org if empty.
+        :return: JSON result with community URL and provisioning status.
+        """
+        _require_sf()
+        cwd = self.get_project_root()
+        cmd_parts = ["sf", "community", "create", "--json", "--name", name, "--template-name", template]
+        if url_path_prefix:
+            cmd_parts += ["--url-path-prefix", url_path_prefix]
+        if description:
+            cmd_parts += ["--description", description]
+        if org_alias:
+            cmd_parts += ["--target-org", org_alias]
+        result = execute_shell_command(" ".join(cmd_parts), cwd=cwd, capture_stderr=True)
+        return result.stdout or result.stderr
+
+    @classmethod
+    def get_name(cls) -> str:
+        return "sf_community_create"
+
+
+class SfCommunityPublishTool(Tool, ToolMarkerOptional):
+    """Publish an Experience Cloud site to make changes live."""
+
+    def apply(self, name: str, org_alias: str = "") -> str:
+        """
+        Publish an Experience Cloud community site so changes go live for end users.
+
+        Publishes the site identified by its API name. This activates the latest
+        ExperienceBundle and LWC/Aura components deployed to the org.
+
+        :param name: API name of the community to publish (e.g. ``My_Community``).
+        :param org_alias: target org alias or username. Uses default org if empty.
+        :return: JSON result with publish status and community URL.
+        """
+        _require_sf()
+        cwd = self.get_project_root()
+        cmd_parts = ["sf", "community", "publish", "--json", "--name", name]
+        if org_alias:
+            cmd_parts += ["--target-org", org_alias]
+        result = execute_shell_command(" ".join(cmd_parts), cwd=cwd, capture_stderr=True)
+        return result.stdout or result.stderr
+
+    @classmethod
+    def get_name(cls) -> str:
+        return "sf_community_publish"
