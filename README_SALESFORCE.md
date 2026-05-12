@@ -4,6 +4,8 @@ A fork of [Serena](https://github.com/oraios/serena) extended with native suppor
 
 Claude (or any MCP client) drives Serena to understand and semantically edit real Salesforce SFDX projects — navigating symbols, renaming elements across files, finding all references, running Apex tests, deploying metadata, and publishing Experience Cloud sites.
 
+> For general Serena documentation (MCP setup, tool reference, project config, all non-Salesforce languages) see the [upstream Serena README](README.md).
+
 ---
 
 ## What's included
